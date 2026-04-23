@@ -1,0 +1,6 @@
+@CpZen.API_HostAddress = http://localhost:5014
+
+GET {{CpZen.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

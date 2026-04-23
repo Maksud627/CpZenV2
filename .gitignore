@@ -1,0 +1,32 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+*.cache
+*.vs/
+.vs/
+*.DotSettings.user
+
+# Node / Angular
+node_modules/
+dist/
+.angular/
+.npm
+*.tsbuildinfo
+
+# Environment
+*.env
+appsettings.Development.json
+appsettings.*.json
+!appsettings.json
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+Thumbs.db
+.DS_Store

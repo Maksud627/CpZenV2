@@ -1,0 +1,89 @@
+<div class="templates-page">
+  <div class="page-header">
+    <div>
+      <h1>Template Library</h1>
+      <p>{{ templates().length }} reusable templates</p>
+    </div>
+    <button class="btn btn-primary" (click)="showForm.set(!showForm())">
+      {{ showForm() ? '✕ Cancel' : '+ New Template' }}
+    </button>
+  </div>
+
+  @if (showForm()) {
+    <div class="snippet-form card">
+      <h2>{{ editing() ? 'Edit Template' : 'New Template' }}</h2>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Title</label>
+          <input [(ngModel)]="form.title" placeholder="Segment Tree" />
+        </div>
+        <div class="form-group">
+          <label>Language</label>
+          <select [(ngModel)]="form.language">
+            <option value="">Select...</option>
+            @for (lang of languages; track lang) {
+              <option [value]="lang">{{ lang }}</option>
+            }
+          </select>
+        </div>
+        <div class="form-group full-width">
+          <label>Category</label>
+          <input [(ngModel)]="form.category" placeholder="Data Structures, Graph, DP..." />
+        </div>
+        <div class="form-group full-width">
+          <label>Code</label>
+          <textarea [(ngModel)]="form.code" rows="14" class="code-textarea" placeholder="Paste template..."></textarea>
+        </div>
+        <div class="form-group full-width">
+          <label>Notes</label>
+          <textarea [(ngModel)]="form.notes" rows="3" placeholder="When to use..."></textarea>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-primary" (click)="save()" [disabled]="saving()">
+          {{ saving() ? 'Saving...' : (editing() ? 'Update' : 'Save') }}
+        </button>
+        <button class="btn btn-ghost" (click)="cancelEdit()">Cancel</button>
+      </div>
+    </div>
+  }
+
+  <div class="filters">
+    <select [(ngModel)]="filterCategory" (ngModelChange)="loadTemplates()">
+      <option value="">All Categories</option>
+      @for (cat of categories; track cat) {
+        <option [value]="cat">{{ cat }}</option>
+      }
+    </select>
+    <input [(ngModel)]="searchTerm" placeholder="🔍 Search..." class="search-input" />
+  </div>
+
+  <div class="template-grid">
+    @for (tpl of filteredTemplates(); track tpl.id) {
+      <div class="template-card">
+        <div class="snippet-meta">
+          <span class="lang-badge">{{ tpl.language }}</span>
+          @if (tpl.category) {
+            <span class="topic-badge">{{ tpl.category }}</span>
+          }
+        </div>
+        <h3>{{ tpl.title }}</h3>
+        <pre class="snippet-preview"><code>{{ tpl.code | slice:0:150 }}{{ tpl.code.length > 150 ? '...' : '' }}</code></pre>
+        <div class="snippet-footer">
+          <span class="snippet-date">{{ tpl.createdAt | date:'mediumDate' }}</span>
+          <div class="snippet-actions">
+            <button class="btn-icon" (click)="copy(tpl.code)">📋</button>
+            <button class="btn-icon" (click)="edit(tpl)">✏️</button>
+            <button class="btn-icon" (click)="confirmDelete(tpl)">🗑️</button>
+          </div>
+        </div>
+      </div>
+    } @empty {
+      <div class="empty-state">
+        <span class="empty-icon">📋</span>
+        <h3>No templates yet</h3>
+        <p>Add your first reusable template!</p>
+      </div>
+    }
+  </div>
+</div>
