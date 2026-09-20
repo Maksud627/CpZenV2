@@ -41,6 +41,16 @@ export interface Contest {
     isBookmarked: boolean;
 }
 
+export interface AlgorithmTracker {
+    id: string;
+    algorithmName: string;
+    proficiency: string;
+    resources?: string;
+    practiceProblems?: string;
+    createdAt: string;
+    updatedAt: string;
+}
+
 export interface UserProfile {
     id: string;
     email: string;
@@ -137,5 +147,22 @@ export class ApiService {
 
     syncContests(): Observable<{ message: string }> {
         return this.http.post<{ message: string }>(`${this.baseUrl}/contests/sync`, {});
+    }
+
+    // --- Algorithm Tracker ---
+    getAlgorithmTrackers(): Observable<AlgorithmTracker[]> {
+        return this.http.get<AlgorithmTracker[]>(`${this.baseUrl}/algorithmtracker`);
+    }
+
+    createAlgorithmTracker(data: Partial<AlgorithmTracker>): Observable<AlgorithmTracker> {
+        return this.http.post<AlgorithmTracker>(`${this.baseUrl}/algorithmtracker`, data);
+    }
+
+    updateAlgorithmTracker(id: string, data: Partial<AlgorithmTracker>): Observable<AlgorithmTracker> {
+        return this.http.put<AlgorithmTracker>(`${this.baseUrl}/algorithmtracker/${id}`, data);
+    }
+
+    deleteAlgorithmTracker(id: string): Observable<void> {
+        return this.http.delete<void>(`${this.baseUrl}/algorithmtracker/${id}`);
     }
 }

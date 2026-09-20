@@ -97,7 +97,7 @@ import { DatePipe, SlicePipe } from '@angular/common';
               }
             </div>
             <h3>{{ snippet.title }}</h3>
-            <pre class="snippet-preview"><code>{{ snippet.code | slice:0:200 }}{{ snippet.code.length > 200 ? '...' : '' }}</code></pre>
+            <pre class="snippet-preview language-{{ getPrismLanguage(snippet.language) }}"><code [innerHTML]="highlight(snippet.code, getPrismLanguage(snippet.language))"></code></pre>
             @if (snippet.notes) {
               <p class="snippet-notes">{{ snippet.notes }}</p>
             }
@@ -145,6 +145,7 @@ import { DatePipe, SlicePipe } from '@angular/common';
     .filters {
       display: flex; gap: 0.75rem; margin-bottom: 1.5rem;
     }
+    .filters select { width: 250px; flex-shrink: 0; }
     .search-input { flex: 1; }
 
     .snippet-list { display: flex; flex-direction: column; gap: 1rem; }
@@ -211,7 +212,7 @@ export class CodeVaultComponent implements OnInit {
   form: Partial<CodeSnippet> = { title: '', language: '', code: '' };
 
   languages = ['C++', 'Python', 'Java', 'JavaScript', 'C', 'C#', 'Go', 'Rust', 'Kotlin', 'TypeScript', 'Ruby', 'Swift', 'PHP', 'Scala', 'Haskell'];
-  judges = ['Codeforces', 'LeetCode', 'AtCoder', 'CodeChef', 'HackerRank', 'UVa', 'CSES', 'TopCoder'];
+  judges = ['Codeforces', 'LeetCode', 'AtCoder', 'CodeChef', 'HackerRank', 'HackerEarth', 'UVa', 'CSES', 'TopCoder', 'Google', 'DMOJ', 'Kaggle', 'SPOJ', 'Toph', 'LightOJ', 'ProjectEuler', 'EOlymp'];
 
   constructor(private api: ApiService) { }
 
@@ -266,5 +267,19 @@ export class CodeVaultComponent implements OnInit {
 
   copyCode(code: string) {
     navigator.clipboard.writeText(code);
+  }
+
+  getPrismLanguage(lang: string): string {
+    const map: Record<string, string> = {
+      'C++': 'cpp', 'Python': 'python', 'Java': 'java', 'JavaScript': 'javascript', 'TypeScript': 'typescript',
+      'C': 'c', 'C#': 'csharp', 'Go': 'go', 'Rust': 'rust'
+    };
+    return map[lang] || 'javascript';
+  }
+
+  highlight(code: string, lang: string): string {
+    const displayCode = code.length > 200 ? code.slice(0, 200) + '...' : code;
+    // We would use Prism here if we loaded it globally, for now returning plain string
+    return displayCode;
   }
 }

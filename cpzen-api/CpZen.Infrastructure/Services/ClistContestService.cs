@@ -61,21 +61,26 @@ public class ClistContestService : IContestService
                 "codeforces.com", "codechef.com", "atcoder.jp",
                 "leetcode.com", "hackerrank.com", "hackerearth.com",
                 "topcoder.com", "codingcompetitions.withgoogle.com",
-                "cses.fi", "dmoj.ca", "toph.co", "lightoj.com"
+                "cses.fi", "dmoj.ca", "toph.co", "lightoj.com",
+                "kaggle.com", "spoj.com", "uva.onlinejudge.org", 
+                "projecteuler.net", "eolymp.com", "csacademy.com"
             };
 
-            var resourceFilter = string.Join(",", judges);
-            var url = $"https://clist.by/api/v4/contest/?username={username}&api_key={apiKey}" +
-                      $"&end__gt={now}&resource__name__in={resourceFilter}&order_by=start&limit=200";
+            var url = $"https://clist.by/api/v4/contest/?end__gt={now}&order_by=start&limit=1000";
 
-            var response = await _httpClient.GetAsync(url);
+            var request = new HttpRequestMessage(HttpMethod.Get, url);
+            request.Headers.Add("Authorization", $"ApiKey {username}:{apiKey}");
+            var response = await _httpClient.SendAsync(request);
+
             if (!response.IsSuccessStatusCode)
             {
-                _logger.LogError("CLIST API returned {StatusCode}", response.StatusCode);
+                var error = await response.Content.ReadAsStringAsync();
+                _logger.LogError("CLIST API returned {StatusCode}: {Error}", response.StatusCode, error);
                 return;
             }
 
             var json = await response.Content.ReadAsStringAsync();
+            _logger.LogInformation("CLIST Response: {Json}", json);
             var result = JsonSerializer.Deserialize<ClistResponse>(json, new JsonSerializerOptions
             {
                 PropertyNameCaseInsensitive = true
@@ -85,6 +90,9 @@ public class ClistContestService : IContestService
 
             foreach (var obj in result.Objects)
             {
+                var rawResource = string.IsNullOrEmpty(obj.Resource) ? obj.Host : obj.Resource;
+                if (!judges.Contains(rawResource.ToLower())) continue;
+
                 var existing = await _context.Contests
                     .FirstOrDefaultAsync(c => c.ExternalId == obj.Id);
 
@@ -96,7 +104,7 @@ public class ClistContestService : IContestService
                     existing.StartTime = DateTime.SpecifyKind(obj.Start, DateTimeKind.Utc);
                     existing.EndTime = DateTime.SpecifyKind(obj.End, DateTimeKind.Utc);
                     existing.DurationSeconds = (int)obj.Duration;
-                    existing.Judge = ExtractJudgeName(obj.Resource?.Name ?? obj.Host);
+                    existing.Judge = ExtractJudgeName(rawResource);
                 }
                 else
                 {
@@ -105,7 +113,7 @@ public class ClistContestService : IContestService
                     {
                         ExternalId = obj.Id,
                         Title = obj.Event,
-                        Judge = ExtractJudgeName(obj.Resource?.Name ?? obj.Host),
+                        Judge = ExtractJudgeName(rawResource),
                         Url = obj.Href,
                         StartTime = DateTime.SpecifyKind(obj.Start, DateTimeKind.Utc),
                         EndTime = DateTime.SpecifyKind(obj.End, DateTimeKind.Utc),
@@ -123,7 +131,7 @@ public class ClistContestService : IContestService
         }
     }
 
-    private static string ExtractJudgeName(string resourceName) => resourceName switch
+    private static string ExtractJudgeName(string resourceName) => resourceName.ToLower() switch
     {
         "codeforces.com" => "Codeforces",
         "codechef.com" => "CodeChef",
@@ -137,6 +145,12 @@ public class ClistContestService : IContestService
         "dmoj.ca" => "DMOJ",
         "toph.co" => "Toph",
         "lightoj.com" => "LightOJ",
+        "kaggle.com" => "Kaggle",
+        "spoj.com" => "SPOJ",
+        "uva.onlinejudge.org" => "UVa",
+        "projecteuler.net" => "ProjectEuler",
+        "eolymp.com" => "EOlymp",
+        "csacademy.com" => "CSAcademy",
         _ => resourceName
     };
 }
@@ -156,10 +170,5 @@ file class ClistContest
     public DateTime Start { get; set; }
     public DateTime End { get; set; }
     public double Duration { get; set; }
-    public ClistResource? Resource { get; set; }
-}
-
-file class ClistResource
-{
-    public string Name { get; set; } = string.Empty;
+    public string Resource { get; set; } = string.Empty;
 }

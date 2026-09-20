@@ -2,23 +2,28 @@ import { Injectable } from '@angular/core';
 import { createClient, SupabaseClient, Session, User } from '@supabase/supabase-js';
 import { BehaviorSubject } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { ApiService } from './api.service';
+
+// Singleton instance to prevent "Multiple GoTrueClient instances detected" in tests
+const supabaseClient = createClient(environment.supabaseUrl, environment.supabaseAnonKey);
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-    private supabase: SupabaseClient;
+    private supabase: SupabaseClient = supabaseClient;
     private sessionSubject = new BehaviorSubject<Session | null>(null);
     private userSubject = new BehaviorSubject<User | null>(null);
 
     session$ = this.sessionSubject.asObservable();
     user$ = this.userSubject.asObservable();
 
-    constructor() {
-        this.supabase = createClient(environment.supabaseUrl, environment.supabaseAnonKey);
-
+    constructor(private api: ApiService) {
         // Listen for auth changes
-        this.supabase.auth.onAuthStateChange((_event, session) => {
+        this.supabase.auth.onAuthStateChange((event, session) => {
             this.sessionSubject.next(session);
             this.userSubject.next(session?.user ?? null);
+            if (event === 'SIGNED_IN' || (event === 'INITIAL_SESSION' && session !== null)) {
+                this.api.syncUser().subscribe();
+            }
         });
 
         // Load initial session

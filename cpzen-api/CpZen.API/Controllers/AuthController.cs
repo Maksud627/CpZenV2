@@ -12,10 +12,14 @@ namespace CpZen.API.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly IRepository<User> _userRepo;
+    private readonly IRepository<CodeSnippet> _snippetRepo;
+    private readonly IRepository<Template> _templateRepo;
 
-    public AuthController(IRepository<User> userRepo)
+    public AuthController(IRepository<User> userRepo, IRepository<CodeSnippet> snippetRepo, IRepository<Template> templateRepo)
     {
         _userRepo = userRepo;
+        _snippetRepo = snippetRepo;
+        _templateRepo = templateRepo;
     }
 
     /// <summary>
@@ -46,8 +50,10 @@ public class AuthController : ControllerBase
             await _userRepo.AddAsync(user);
         }
 
-        var snippetCount = 0; // Will be populated via separate query in production
-        var templateCount = 0;
+        var snippets = await _snippetRepo.FindAsync(s => s.UserId == user.Id);
+        var snippetCount = snippets.Count();
+        var templates = await _templateRepo.FindAsync(t => t.UserId == user.Id);
+        var templateCount = templates.Count();
 
         return Ok(new UserProfileDto(
             user.Id, user.Email, user.DisplayName,
@@ -63,11 +69,26 @@ public class AuthController : ControllerBase
 
         var users = await _userRepo.FindAsync(u => u.SupabaseUid == supabaseUid);
         var user = users.FirstOrDefault();
-        if (user is null) return NotFound();
+        if (user is null)
+        {
+            var email = User.FindFirst("email")?.Value ?? "unknown@example.com";
+            user = new User
+            {
+                SupabaseUid = supabaseUid,
+                Email = email,
+                DisplayName = email.Split('@')[0]
+            };
+            await _userRepo.AddAsync(user);
+        }
+
+        var snippets = await _snippetRepo.FindAsync(s => s.UserId == user.Id);
+        var snippetCount = snippets.Count();
+        var templates = await _templateRepo.FindAsync(t => t.UserId == user.Id);
+        var templateCount = templates.Count();
 
         return Ok(new UserProfileDto(
             user.Id, user.Email, user.DisplayName,
-            user.AvatarUrl, 0, 0, user.CreatedAt
+            user.AvatarUrl, snippetCount, templateCount, user.CreatedAt
         ));
     }
 
@@ -79,16 +100,31 @@ public class AuthController : ControllerBase
 
         var users = await _userRepo.FindAsync(u => u.SupabaseUid == supabaseUid);
         var user = users.FirstOrDefault();
-        if (user is null) return NotFound();
+        if (user is null)
+        {
+            var email = User.FindFirst("email")?.Value ?? "unknown@example.com";
+            user = new User
+            {
+                SupabaseUid = supabaseUid,
+                Email = email,
+                DisplayName = email.Split('@')[0]
+            };
+            await _userRepo.AddAsync(user);
+        }
 
         if (dto.DisplayName is not null) user.DisplayName = dto.DisplayName;
         if (dto.AvatarUrl is not null) user.AvatarUrl = dto.AvatarUrl;
 
         await _userRepo.UpdateAsync(user);
 
+        var snippets = await _snippetRepo.FindAsync(s => s.UserId == user.Id);
+        var snippetCount = snippets.Count();
+        var templates = await _templateRepo.FindAsync(t => t.UserId == user.Id);
+        var templateCount = templates.Count();
+
         return Ok(new UserProfileDto(
             user.Id, user.Email, user.DisplayName,
-            user.AvatarUrl, 0, 0, user.CreatedAt
+            user.AvatarUrl, snippetCount, templateCount, user.CreatedAt
         ));
     }
 }

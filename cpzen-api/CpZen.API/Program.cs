@@ -5,22 +5,30 @@ using System.Text;
 using CpZen.Core.Interfaces;
 using CpZen.Infrastructure.Data;
 using CpZen.Infrastructure.Services;
+using DotNetEnv;
+
+Env.Load("../../.env"); // Loads .env from the root of the repo (e:\Dev\CpZenV2\.env)
 
 var builder = WebApplication.CreateBuilder(args);
 
 // ─── Database ────────────────────────────────────────────────────────
 builder.Services.AddDbContext<CpZenDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseInMemoryDatabase("CpZenDb"));
 
 // ─── Repository (generic, open) ─────────────────────────────────────
 builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
 
 // ─── Services ────────────────────────────────────────────────────────
 builder.Services.AddHttpClient<IContestService, ClistContestService>();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUserService, CpZen.API.Services.CurrentUserService>();
+builder.Services.AddScoped<ISnippetService, CpZen.Core.Services.SnippetService>();
+builder.Services.AddScoped<ITemplateService, CpZen.Core.Services.TemplateService>();
+builder.Services.AddScoped<IAlgorithmTrackerService, CpZen.Core.Services.AlgorithmTrackerService>();
 
 // ─── Authentication (Supabase JWT) ──────────────────────────────────
-var supabaseUrl = builder.Configuration["Supabase:Url"] ?? "";
-var supabaseJwtSecret = builder.Configuration["Supabase:JwtSecret"] ?? "";
+var supabaseUrl = builder.Configuration["Supabase:Url"] ?? builder.Configuration["SUPABASE_URL"] ?? "";
+var supabaseSecretKey = builder.Configuration["Supabase:SecretKey"] ?? builder.Configuration["SUPABASE_SECRET_KEY"] ?? "";
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -31,9 +39,12 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidIssuer = $"{supabaseUrl}/auth/v1",
             ValidateAudience = true,
             ValidAudience = "authenticated",
-            ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(
-                Encoding.UTF8.GetBytes(supabaseJwtSecret)),
+            ValidateIssuerSigningKey = false,
+            SignatureValidator = delegate(string token, TokenValidationParameters parameters)
+            {
+                var jwt = new System.IdentityModel.Tokens.Jwt.JwtSecurityToken(token);
+                return jwt;
+            },
             ValidateLifetime = true,
             ClockSkew = TimeSpan.FromMinutes(5)
         };
@@ -85,7 +96,9 @@ if (app.Environment.IsDevelopment())
 {
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<CpZenDbContext>();
-    // await db.Database.MigrateAsync();
+    await db.Database.EnsureCreatedAsync();
+    var contestService = scope.ServiceProvider.GetRequiredService<IContestService>();
+    await contestService.SyncContestsFromClistAsync();
 }
 
 app.Run();

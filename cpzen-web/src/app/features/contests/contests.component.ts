@@ -89,7 +89,7 @@ import { FormsModule } from '@angular/forms';
     .page-header h1 { font-size: 1.75rem; font-weight: 800; }
     .page-header p { color: var(--text-2); margin-top: 0.25rem; font-size: 0.9rem; }
 
-    .header-filters select { min-width: 180px; }
+    .header-filters select { width: 200px; flex-shrink: 0; }
 
     .contests-grid {
       display: grid;
@@ -163,7 +163,7 @@ export class ContestsComponent implements OnInit {
   filterJudge = '';
   loading = signal(true);
   syncing = signal(false);
-  judges = ['Codeforces', 'AtCoder', 'LeetCode', 'CodeChef', 'HackerRank', 'TopCoder', 'Google', 'CSES', 'DMOJ'];
+  judges = ['Codeforces', 'AtCoder', 'LeetCode', 'CodeChef', 'HackerRank', 'HackerEarth', 'TopCoder', 'Google', 'CSES', 'DMOJ', 'Kaggle', 'SPOJ', 'UVa', 'Toph', 'LightOJ', 'ProjectEuler', 'EOlymp'];
 
   constructor(private api: ApiService) { }
 

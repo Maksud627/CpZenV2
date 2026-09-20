@@ -31,7 +31,7 @@ import { ApiService, UserProfile } from '../../core/services/api.service';
         <div class="stat-card">
           <div class="stat-icon">🏆</div>
           <div class="stat-info">
-            <span class="stat-value">—</span>
+            <span class="stat-value">{{ upcomingContests() }}</span>
             <span class="stat-label">Upcoming Contests</span>
           </div>
         </div>
@@ -112,6 +112,7 @@ import { ApiService, UserProfile } from '../../core/services/api.service';
 })
 export class DashboardComponent implements OnInit {
     profile = signal<UserProfile | null>(null);
+    upcomingContests = signal<number | string>('—');
 
     constructor(private api: ApiService) { }
 
@@ -119,6 +120,11 @@ export class DashboardComponent implements OnInit {
         this.api.syncUser().subscribe({
             next: user => this.profile.set(user),
             error: () => this.api.getMe().subscribe(user => this.profile.set(user))
+        });
+        
+        this.api.getContests().subscribe({
+            next: contests => this.upcomingContests.set(contests.length),
+            error: () => this.upcomingContests.set('Error')
         });
     }
 }

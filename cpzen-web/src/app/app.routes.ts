@@ -47,6 +47,12 @@ export const routes: Routes = [
             import('./features/contests/contests.component').then(m => m.ContestsComponent)
     },
     {
+        path: 'algorithm-tracker',
+        loadComponent: () =>
+            import('./features/algorithm-tracker/algorithm-tracker.component').then(m => m.AlgorithmTrackerComponent),
+        canActivate: [authGuard]
+    },
+    {
         path: '**',
         redirectTo: ''
     }

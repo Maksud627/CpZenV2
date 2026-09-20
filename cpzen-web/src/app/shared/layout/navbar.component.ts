@@ -11,8 +11,11 @@ import { AuthService } from '../../core/services/auth.service';
     <nav class="navbar">
       <div class="navbar-brand">
         <a routerLink="/" class="logo">
-          <span class="logo-icon">⚡</span>
-          <span class="logo-text">CpZen</span>
+          <img src="/cpicon.ico" alt="CpZen Logo" class="logo-img" />
+          <div class="logo-text-wrapper">
+            <span class="logo-text">CpZen</span>
+            <span class="logo-subtext">for the Competitive Programmers</span>
+          </div>
         </a>
       </div>
 
@@ -23,6 +26,7 @@ import { AuthService } from '../../core/services/auth.service';
           <a routerLink="/dashboard" routerLinkActive="active">Dashboard</a>
           <a routerLink="/code-vault" routerLinkActive="active">Code Vault</a>
           <a routerLink="/templates" routerLinkActive="active">Templates</a>
+          <a routerLink="/algorithm-tracker" routerLinkActive="active">Algorithm Tracker</a>
         }
       </div>
 
@@ -57,12 +61,28 @@ import { AuthService } from '../../core/services/auth.service';
       align-items: center;
       gap: 0.5rem;
       text-decoration: none;
+    }
+    
+    .logo-text-wrapper {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+
+    .logo-text {
       font-weight: 700;
-      font-size: 1.25rem;
+      font-size: 1.5rem;
       color: var(--text-1);
     }
 
-    .logo-icon { font-size: 1.5rem; }
+    .logo-subtext {
+      font-size: 0.65rem;
+      color: var(--text-2);
+      font-weight: 500;
+      letter-spacing: 0.5px;
+    }
+
+    .logo-img { height: 32px; width: auto; object-fit: contain; }
 
     .navbar-links {
       display: flex;

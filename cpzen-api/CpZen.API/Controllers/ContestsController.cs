@@ -12,16 +12,16 @@ public class ContestsController : ControllerBase
 {
     private readonly IContestService _contestService;
     private readonly IRepository<ContestBookmark> _bookmarkRepo;
-    private readonly IRepository<User> _userRepo;
+    private readonly ICurrentUserService _currentUserService;
 
     public ContestsController(
         IContestService contestService,
         IRepository<ContestBookmark> bookmarkRepo,
-        IRepository<User> userRepo)
+        ICurrentUserService currentUserService)
     {
         _contestService = contestService;
         _bookmarkRepo = bookmarkRepo;
-        _userRepo = userRepo;
+        _currentUserService = currentUserService;
     }
 
     [HttpGet]
@@ -31,7 +31,7 @@ public class ContestsController : ControllerBase
         var contests = await _contestService.GetUpcomingContestsAsync(judge);
 
         // Check bookmarks if user is authenticated
-        var userId = await GetCurrentUserIdAsync();
+        var userId = await _currentUserService.GetUserIdAsync();
         var bookmarkedIds = new HashSet<Guid>();
         if (userId is not null)
         {
@@ -52,7 +52,7 @@ public class ContestsController : ControllerBase
     [Authorize]
     public async Task<ActionResult> Bookmark(Guid contestId)
     {
-        var userId = await GetCurrentUserIdAsync();
+        var userId = await _currentUserService.GetUserIdAsync();
         if (userId is null) return Unauthorized();
 
         var existing = await _bookmarkRepo.FindAsync(b =>
@@ -73,7 +73,7 @@ public class ContestsController : ControllerBase
     [Authorize]
     public async Task<ActionResult> RemoveBookmark(Guid contestId)
     {
-        var userId = await GetCurrentUserIdAsync();
+        var userId = await _currentUserService.GetUserIdAsync();
         if (userId is null) return Unauthorized();
 
         var bookmarks = await _bookmarkRepo.FindAsync(b =>
@@ -87,19 +87,10 @@ public class ContestsController : ControllerBase
     }
 
     [HttpPost("sync")]
-    [Authorize]
+    [AllowAnonymous]
     public async Task<ActionResult> SyncContests()
     {
         await _contestService.SyncContestsFromClistAsync();
         return Ok(new { message = "Contest sync initiated" });
-    }
-
-    private async Task<Guid?> GetCurrentUserIdAsync()
-    {
-        var supabaseUid = User.FindFirst("sub")?.Value;
-        if (supabaseUid is null) return null;
-
-        var users = await _userRepo.FindAsync(u => u.SupabaseUid == supabaseUid);
-        return users.FirstOrDefault()?.Id;
     }
 }
